@@ -4,8 +4,17 @@ extends Node
 const SOFT_PLC_GROUP := "ST"
 const TAG_GROUPS_FILE := "res://oip_data/tag_groups.cfg"
 
+var _connect_retry_pending: bool = false
+
 
 func _ready() -> void:
+	if OIPCommsSetup.is_api_ready():
+		_connect_comms()
+	else:
+		_defer_connect()
+
+
+func _connect_comms() -> void:
 	if not OIPComms.tag_group_initialized.is_connected(_on_tag_group_initialized):
 		OIPComms.tag_group_initialized.connect(_on_tag_group_initialized)
 	if Engine.is_editor_hint():
@@ -14,6 +23,22 @@ func _ready() -> void:
 			Simulation.started.connect(_on_started)
 		if not Simulation.stopped.is_connected(_on_stopped):
 			Simulation.stopped.connect(_on_stopped)
+
+
+func _defer_connect() -> void:
+	if _connect_retry_pending:
+		return
+	_connect_retry_pending = true
+	for _frame: int in range(300):
+		await get_tree().process_frame
+		if not is_inside_tree():
+			_connect_retry_pending = false
+			return
+		if OIPCommsSetup.is_api_ready():
+			_connect_retry_pending = false
+			_connect_comms()
+			return
+	_connect_retry_pending = false
 
 
 func _on_started() -> void:
@@ -36,7 +61,8 @@ func _on_tag_group_initialized(group_name: String) -> void:
 		return
 	var src := String(root.get_meta("oip_st_program"))
 	print("SoftPlcBridge: feeding ST program (%d chars) to soft_plc group '%s'" % [src.length(), group_name])
-	OIPComms.set_soft_plc_program(SOFT_PLC_GROUP, src)
+	if ClassDB.class_has_method(&"OIPComms", &"set_soft_plc_program"):
+		OIPComms.set_soft_plc_program(SOFT_PLC_GROUP, src)
 
 
 func _scene_root() -> Node:
@@ -47,6 +73,8 @@ func _scene_root() -> Node:
 
 
 func _register_soft_plc_groups() -> void:
+	if not OIPCommsSetup.is_api_ready():
+		return
 	var config := ConfigFile.new()
 	if config.load(TAG_GROUPS_FILE) != OK:
 		return

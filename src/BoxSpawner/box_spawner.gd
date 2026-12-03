@@ -136,11 +136,14 @@ func _spawn_box() -> void:
 	else:
 		box.mass = mass
 
-	box.rotation = rotation
-	box.position = position
 	box.initial_linear_velocity = initial_linear_velocity
 	box.color = box_color
 	box.instanced = true
+	# Box scenes are top-level, so their local transform is their world transform.
+	# Spawn at the spawner's world pose; using global coordinates keeps this correct
+	# even when the spawner itself is nested under a transformed parent.
+	box.position = global_position
+	box.rotation = global_rotation
 	add_child(box, true)
 	box.owner = get_tree().edited_scene_root
 

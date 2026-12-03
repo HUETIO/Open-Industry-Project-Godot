@@ -4,6 +4,8 @@ extends Node
 const TAG_GROUPS_FILE: String = "res://oip_data/tag_groups.cfg"
 const SETTINGS_FILE: String = "res://oip_data/comms_settings.cfg"
 
+var _bootstrap_retry_pending: bool = false
+
 
 func _ready() -> void:
 	if not Engine.is_editor_hint():
@@ -11,6 +13,8 @@ func _ready() -> void:
 
 
 func _exit_tree() -> void:
+	if not OIPCommsSetup.is_api_ready():
+		return
 	if Simulation.started.is_connected(_on_simulation_started):
 		Simulation.started.disconnect(_on_simulation_started)
 	if Simulation.stopped.is_connected(_on_simulation_ended):
@@ -20,6 +24,9 @@ func _exit_tree() -> void:
 
 
 func bootstrap() -> void:
+	if not OIPCommsSetup.is_api_ready():
+		_defer_bootstrap()
+		return
 	_apply_settings()
 	register_tag_groups()
 
@@ -29,6 +36,23 @@ func bootstrap() -> void:
 		Simulation.stopped.connect(_on_simulation_ended, CONNECT_DEFERRED)
 	if not OIPComms.comms_error.is_connected(_on_comms_error):
 		OIPComms.comms_error.connect(_on_comms_error)
+
+
+func _defer_bootstrap() -> void:
+	if _bootstrap_retry_pending:
+		return
+	_bootstrap_retry_pending = true
+	for _frame: int in range(300):
+		await get_tree().process_frame
+		if not is_inside_tree():
+			_bootstrap_retry_pending = false
+			return
+		if OIPCommsSetup.is_api_ready():
+			_bootstrap_retry_pending = false
+			bootstrap()
+			return
+	_bootstrap_retry_pending = false
+	push_warning("OIPCommsService: OIPComms API unavailable; communications disabled for this session.")
 
 
 func register_tag_groups() -> void:

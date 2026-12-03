@@ -39,11 +39,25 @@ func _ready() -> void:
 
 	last_tag_groups_data = tag_groups_data.duplicate(true)
 
-	OIPComms.comms_error.connect(_on_comms_error)
+	if OIPCommsSetup.is_api_ready():
+		OIPComms.comms_error.connect(_on_comms_error)
+	else:
+		_connect_comms_signals_when_ready()
 
 	if is_instance_valid(save_comms_button):
 		save_comms_button.pressed.connect(_on_save_comms_button_pressed)
 		save_comms_button.disabled = true
+
+
+func _connect_comms_signals_when_ready() -> void:
+	for _frame: int in range(300):
+		await get_tree().process_frame
+		if not is_inside_tree():
+			return
+		if OIPCommsSetup.is_api_ready():
+			if not OIPComms.comms_error.is_connected(_on_comms_error):
+				OIPComms.comms_error.connect(_on_comms_error)
+			return
 
 func load_tag_groups_data() -> void:
 	tag_groups_data = []
@@ -181,11 +195,15 @@ func _on_AddTagGroup_pressed() -> void:
 	mark_changes_present()
 
 func _on_EnableComms_toggled(toggled_on: bool) -> void:
+	if not OIPCommsSetup.is_api_ready():
+		return
 	OIPComms.set_enable_comms(toggled_on)
 	OIPComms.enable_comms_changed.emit()
 	save_settings()
 
 func _on_EnableLogging_toggled(toggled_on: bool) -> void:
+	if not OIPCommsSetup.is_api_ready():
+		return
 	OIPComms.set_enable_log(toggled_on)
 	save_settings()
 
@@ -193,6 +211,8 @@ func _on_comms_error() -> void:
 	_show_comms_error.call_deferred()
 
 func _show_comms_error() -> void:
+	if not OIPCommsSetup.is_api_ready():
+		return
 	var msg: String = OIPComms.get_comms_error()
 	var dialog := AcceptDialog.new()
 	dialog.title = "OIP Comms Error"

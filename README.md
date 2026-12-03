@@ -11,6 +11,13 @@
 > [!IMPORTANT]
 > This is the Godot version of Open Industry Project, and it is no longer maintained. Its successor runs in the browser and as a desktop app: try it at [openindustryproject.org](https://www.openindustryproject.org), or find the code at [Open-Industry-Project/Open-Industry-Project](https://github.com/Open-Industry-Project/Open-Industry-Project).
 
+> [!NOTE]
+> This repository is a community continuation of the archived
+> [Open-Industry-Project/Open-Industry-Project-Godot](https://github.com/Open-Industry-Project/Open-Industry-Project-Godot).
+> It preserves the original git history and the MIT license. Local improvements:
+> hardened `OIPComms` startup, fixed `BoxSpawner` world-space placement, and a
+> ready-to-run demo scene at `demos/demo.tscn`.
+
 Free and open-source warehouse/manufacturing development framework and simulator built on Godot.
 
 The goal is to provide an open framework to create software and simulations using industrial equipment/devices and for people to be able to test their ideas or simply educate themselves while using standard industrial platforms.

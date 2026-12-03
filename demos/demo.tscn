@@ -1,0 +1,35 @@
+[gd_scene load_steps=7 format=3]
+
+[ext_resource type="Script" path="res://demos/demo.gd" id="1_demo"]
+[ext_resource type="PackedScene" path="res://parts/Building.tscn" id="2_building"]
+[ext_resource type="PackedScene" path="res://parts/BeltConveyor.tscn" id="3_belt"]
+[ext_resource type="PackedScene" path="res://parts/BoxSpawner.tscn" id="4_spawner"]
+[ext_resource type="PackedScene" path="res://parts/DiffuseSensor.tscn" id="5_sensor"]
+[ext_resource type="PackedScene" path="res://parts/Despawner.tscn" id="6_despawner"]
+
+[node name="Simulation" type="Node3D"]
+script = ExtResource("1_demo")
+
+[node name="Building" parent="." instance=ExtResource("2_building")]
+
+[node name="BeltConveyor" parent="." instance=ExtResource("3_belt")]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0.6, 0)
+length = 6.0
+speed = 1.2
+
+[node name="BoxSpawner" parent="." instance=ExtResource("4_spawner")]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0.8, 1, 0)
+boxes_per_minute = 20
+conveyor = NodePath("../BeltConveyor")
+
+[node name="DiffuseSensor" parent="." instance=ExtResource("5_sensor")]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 2, 0.6, -0.9)
+max_range = 2.0
+
+[node name="Despawner" parent="." instance=ExtResource("6_despawner")]
+transform = Transform3D(2, 0, 0, 0, 2, 0, 0, 0, 2, 5.7, 0.8, 0)
+
+[node name="Camera3D" type="Camera3D" parent="."]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 7, 5, 8)
+current = true
+fov = 60.0
